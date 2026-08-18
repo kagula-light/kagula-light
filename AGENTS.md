@@ -42,7 +42,7 @@
 - 品牌：神乐的无月之境。
 - 作者与虚拟形象：神乐静无月。
 - 内容：技术/AI 为主，个人随笔为辅。
-- 视觉：参考 `esunmo.com` 的结构和动效，使用原创角色与素材。
+- 视觉：参考 `www.5iml.com` 的结构和动效，使用原创角色与素材。
 - 架构：Next.js 模块化单体 + 独立 Worker。
 - 数据：PostgreSQL、Redis、Cloudflare R2。
 - 权限：V1 只有 `ADMIN` 和 `USER`。
