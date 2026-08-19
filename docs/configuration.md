@@ -54,7 +54,9 @@
 
 命令还需要 `DATABASE_URL`。生产执行必须使用不回显且不写入 shell 历史的环境注入方式；日志只记录动作、用户 ID 和发布标识。
 
-## Cloudflare R2
+## S3 兼容对象存储
+
+生产环境使用服务器自建 MinIO，不需要 Cloudflare 付款方式。变量名继续保留 `R2_` 前缀以避免改动应用契约，但底层适配器通过标准 S3 API 连接 MinIO。
 
 | 变量 | 作用 | 敏感 |
 | --- | --- | --- |
@@ -68,7 +70,20 @@
 | `MEDIA_MAX_BYTES` | 单张图片最大字节数 | 否 |
 | `MEDIA_MAX_DIMENSION` | 图片最大宽或高 | 否 |
 
-备份使用独立凭据：
+MinIO 生产配置：
+
+- `R2_ENDPOINT=http://minio:9000`
+- `R2_REGION=us-east-1`
+- `R2_BUCKET=kagura-assets`
+- `R2_PUBLIC_BASE_URL=https://assets.kakulalight.top/kagura-assets`
+- `R2_FORCE_PATH_STYLE=true`
+- `MINIO_API_PORT=3090`，只绑定服务器 `127.0.0.1`
+- `MINIO_ROOT_USER` 与 `MINIO_ROOT_PASSWORD` 只供初始化容器管理 MinIO
+- `R2_ACCESS_KEY_ID` 与 `R2_SECRET_ACCESS_KEY` 是 Web 使用的独立对象存储账号
+
+生产 Compose 会幂等创建资源桶、开放对象读取并创建应用账号。所有密码和密钥都只保存在服务器 `/opt/kagura-blog/.env`，不得发送到聊天、日志或 Git。
+
+后续接入异地 S3 备份时使用独立凭据；当前新服务器尚未接入异地备份服务：
 
 | 变量 | 作用 | 敏感 |
 | --- | --- | --- |
@@ -77,7 +92,7 @@
 | `BACKUP_R2_BUCKET` | 备份桶 | 否 |
 | `BACKUP_ENCRYPTION_KEY` | 备份加密密钥 | 是 |
 
-Web 运行凭据不应具有读取数据库备份的权限。
+未来的异地备份凭据必须与 Web 运行凭据分离。同机 MinIO 只保存公开媒体，不作为异地数据库备份。
 
 ## Worker 与热点
 
@@ -110,7 +125,7 @@ Web 运行凭据不应具有读取数据库备份的权限。
 - `WEB_IMAGE` 与 `WORKER_IMAGE`，通常为 `ghcr.io/kagula-light/kagura-blog-web:sha-<sha>` 和 `ghcr.io/kagula-light/kagura-blog-worker:sha-<sha>`。
 - `WEB_BIND`，无域名预览可临时使用 `0.0.0.0:3080`；正式环境应由宝塔 Nginx 代理到本机端口。
 - `POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD`。
-- Web、Worker、认证、Turnstile、R2、看板娘和热点变量。
+- Web、Worker、认证、Turnstile、MinIO/S3、看板娘和热点变量。
 
 无域名 HTTP 预览时，`APP_URL` 可临时设为 loopback 地址以通过生产安全校验；正式上线必须改为 HTTPS 域名，并重新验证登录、注册、媒体上传和 SEO 输出。
 
@@ -119,6 +134,6 @@ Web 运行凭据不应具有读取数据库备份的权限。
 - 缺少必需变量时服务直接启动失败。
 - 生产模式禁止 HTTP `APP_URL`，本地地址除外。
 - 生产模式禁止使用示例 Secret。
-- R2 公开桶与备份桶不得相同凭据全权限复用。
+- 公开媒体与未来异地备份不得复用同一组全权限凭据。
 - Worker 启用来源时必须存在相应必要配置。
 - 日志只输出变量名称和校验错误，不输出变量值。

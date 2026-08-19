@@ -12,7 +12,7 @@
 - 已建立 Node 22.23.1、pnpm 11.11.0 workspace、Next.js Web、独立 Worker、共享配置/契约/数据库包和基线迁移。
 - Web 提供 `/api/health/live` 与 `/api/health/ready`，Worker 提供 `/health/live` 与 `/health/ready`。
 - GitHub Actions 已包含 `quality` 和 `container-smoke` 门禁，不包含生产部署权限。
-- 目标服务器上的独立 PostgreSQL 17、Redis 7.4、MinIO 已验证健康；Worker 迁移、就绪失败与恢复路径已通过服务器容器验证。
+- 历史隔离环境中的 PostgreSQL 17、Redis 7.4、MinIO 与 Worker 恢复路径已验证；当前新服务器仍待首次生产部署和真实运行验收。
 - GitHub 仓库已接入；提交 `4939d95` 的 `quality` 与 `container-smoke` 已在 Ubuntu runner 通过，包括迁移、Web/Worker Linux 镜像、Chromium E2E 和容器就绪检查。
 - 已实现 `users`、`credentials`、`sessions`、`audit_logs` 迁移，Argon2id 密码、HMAC 会话摘要、Redis 登录限流、ADMIN/USER 服务端权限和 BANNED 会话失效。
 - Worker 提供幂等管理员 bootstrap 命令和每分钟一次的定时文章发布任务；Web 提供 `/login`、幂等退出、受保护 `/admin`、文章列表/编辑/预览和媒体管理入口。
@@ -35,7 +35,7 @@
 - GitHub Trending、Hacker News、Bilibili、微博热搜和百度热搜采集。
 - 热点候选审核、当前热榜和北京时间每日归档。
 - 原创神乐静无月 Live2D 看板娘，提供静态海报回退和用户关闭选项。
-- Cloudflare R2 图片存储与数据库备份。
+- S3 兼容图片存储；当前生产使用服务器内独立 MinIO。
 - GitHub Actions 自动测试、构建、部署、健康检查和失败回滚。
 
 V1 不包含邮箱验证、找回密码、社交登录、签到、积分、等级、关注和排行榜。
@@ -48,7 +48,7 @@ V1 不包含邮箱验证、找回密码、社交登录、签到、积分、等�
 | UI | Tailwind CSS、Radix/shadcn 风格的可访问交互原语 |
 | 数据 | PostgreSQL、Drizzle ORM |
 | 缓存与限流 | Redis |
-| 文件 | Cloudflare R2 |
+| 文件 | S3 兼容对象存储（生产 MinIO） |
 | 看板娘 | `l2d-widget` 客户端按需加载、原创 Live2D 模型 |
 | 任务 | 独立 Worker、可重试幂等任务 |
 | 测试 | 单元测试、集成测试、Playwright |

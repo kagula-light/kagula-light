@@ -22,10 +22,14 @@ blog Compose project
   kagura-blog-prod-worker
   kagura-blog-prod-postgres
   kagura-blog-prod-redis
+  kagura-blog-prod-minio
+  minio-init 一次性任务
   migrate 一次性任务
 ~~~
 
 数据库和 Redis 不映射公网端口。
+
+媒体存储使用博客专属 MinIO。API 只绑定 `127.0.0.1:3090`，控制台不映射到宿主机；宝塔为 `assets.kakulalight.top` 反向代理到该地址。一次性 `minio-init` 会创建 `kagura-assets` 桶、开放对象读取并创建 Web 专用账号。
 
 ## GitHub 流程
 
@@ -107,19 +111,19 @@ blog Compose project
 - 转发真实协议、主机和客户端 IP。
 - 配置 WebSocket 仅在应用实际需要时启用。
 - 上传大小与应用限制保持一致。
-- 静态资源优先从 R2 自定义域名获取。
+- 静态资源通过 `assets.kakulalight.top` 从 MinIO 获取。
 
 后台使用同域 `/admin`，不创建独立后台子域名。
 
 ## 资源限制
 
-- Web、Worker、PostgreSQL 和 Redis 设置容器内存上限。
+- Web、Worker、PostgreSQL、Redis 和 MinIO 设置容器内存上限。
 - Worker 并发受限，避免热点采集挤压 Web。
 - PostgreSQL 连接数按实际容器内存配置。
 - Redis 配置最大内存和淘汰策略。
 - 构建永远不在服务器执行。
 
-生产 Compose 使用 `kagura-blog-prod` 项目、网络、卷和容器名前缀，避免与服务器上已有的 `kagura-blog-dev` 验证容器冲突。它已设置初始资源边界：Web 768 MiB、Worker 384 MiB、PostgreSQL 512 MiB、Redis 192 MiB。上线后依据 `docker stats` 和真实流量调整。
+生产 Compose 使用 `kagura-blog-prod` 项目、网络、卷和容器名前缀，避免与服务器上已有的其他服务冲突。它已设置初始资源边界：Web 768 MiB、Worker 384 MiB、PostgreSQL 512 MiB、Redis 192 MiB、MinIO 256 MiB。内存限制不是预留值，但这台约 2 GB 内存服务器必须保留 Swap，并在上线后依据 `docker stats` 和真实流量调整。
 
 ## 回滚
 
@@ -138,7 +142,7 @@ blog Compose project
 5. 执行迁移和种子管理员创建。
 6. 验证健康检查与核心流程。
 7. 配置宝塔 Nginx 和 HTTPS。
-8. 配置域名与 R2 资源域名。
+8. 配置博客域名与 MinIO 资源域名。
 9. 验证自动部署和回滚。
 10. 在用户授权下逐步完成 SSH、防火墙和 Fail2ban 加固。
 

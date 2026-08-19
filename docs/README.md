@@ -38,6 +38,7 @@
 - [ADR-0002：自托管账号与权限](decisions/0002-auth-and-permissions.md)
 - [ADR-0003：热点候选审核流水线](decisions/0003-hotspot-review-pipeline.md)
 - [ADR-0004：Live2D 看板娘运行时](decisions/0004-live2d-widget.md)
+- [ADR-0005：生产对象存储使用 MinIO](decisions/0005-production-minio-object-storage.md)
 
 ## 设计与实施
 

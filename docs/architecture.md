@@ -19,7 +19,7 @@ flowchart LR
     Nginx --> Web["Next.js Web"]
     Web --> DB["PostgreSQL"]
     Web --> Redis["Redis"]
-    Web --> R2["Cloudflare R2"]
+    Web --> Storage["MinIO / S3 兼容存储"]
     Worker["热点与定时任务 Worker"] --> DB
     Worker --> Redis
     Worker --> Sources["热点来源"]
@@ -47,9 +47,9 @@ Web 默认使用 Server Components。欢迎场景、Live2D 看板娘、轮播、
 
 公开站点通过独立 public post repository 读取 `PUBLISHED` 且具有发布时间的文章；首页、文章、分类、标签、搜索、归档、RSS 和 Sitemap 共用这一边界。欢迎场景是聚焦的 Client Component，正文、目录和发现页保持 Server Component 或原生 HTML 交互。
 
-Live2D 运行时位于独立客户端边界内。服务端先输出静态海报和稳定占位，浏览器在首屏完成后动态导入 `l2d-widget`。模型、纹理、动作和表情从自有 R2 资源域加载；加载失败时保留静态海报，不影响其他页面能力。
+Live2D 运行时位于独立客户端边界内。服务端先输出静态海报和稳定占位，浏览器在首屏完成后动态导入 `l2d-widget`。模型、纹理、动作和表情从自有对象存储资源域加载；加载失败时保留静态海报，不影响其他页面能力。
 
-看板娘开关和 R2 模型地址在服务器启动时注入，不写入镜像。根布局中的 `MascotShell` 使用 Next `connection()` 延迟到真实请求读取配置，因此当前全站路由按请求渲染；模型运行时仍不进入首屏客户端 bundle。若后续恢复静态输出，需要先设计不泄露 Secret、且支持部署时配置的公开配置端点或独立公开布局边界。
+看板娘开关和对象存储模型地址在服务器启动时注入，不写入镜像。根布局中的 `MascotShell` 使用 Next `connection()` 延迟到真实请求读取配置，因此当前全站路由按请求渲染；模型运行时仍不进入首屏客户端 bundle。若后续恢复静态输出，需要先设计不泄露 Secret、且支持部署时配置的公开配置端点或独立公开布局边界。
 
 ### Worker
 
@@ -85,12 +85,14 @@ Redis 只保存可丢失或可重建的数据：
 
 任何核心业务事实都不得只存在 Redis。
 
-### Cloudflare R2
+### MinIO 对象存储
 
-- 公开图片和头像使用资源桶。
-- 数据库备份使用独立备份桶与独立凭据。
+- 生产环境使用博客 Compose 内的独立 MinIO，应用仍通过 S3 兼容接口访问。
+- 公开图片和头像使用 `kagura-assets` 桶，由独立资源域反向代理读取。
+- MinIO 管理凭据与 Web 应用凭据分离，浏览器不接触长期写入密钥。
 - 数据库只保存对象键、元数据、所有者和状态。
 - 浏览器不持有具有删除任意对象能力的长期密钥。
+- 同机 MinIO 不是异地备份；数据库备份当前保留在服务器受限目录，必须另行复制到异地位置。
 
 ## 目录
 
